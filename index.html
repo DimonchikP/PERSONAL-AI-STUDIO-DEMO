@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>PERSONAL AI STUDIO — Demo</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color-scheme:light dark}body{max-width:680px;margin:0 auto;padding:18px;line-height:1.45}h1{font-size:1.5rem}h2{font-size:1.1rem}main{display:grid;gap:16px}.panel{border:1px solid #8886;border-radius:14px;padding:16px}label{display:block;font-weight:600;margin-bottom:8px}textarea{width:100%;min-height:110px;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px}button{font:inherit;padding:10px 14px;border:1px solid #888;border-radius:9px;margin:5px 5px 5px 0;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.muted{opacity:.75}.pill{display:inline-block;border:1px solid #888;border-radius:100px;padding:3px 9px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#events{max-height:180px;overflow:auto} .notice{border-left:4px solid #d59b27;padding-left:12px}
+</style></head><body><main>
+<header><h1>PERSONAL AI STUDIO</h1><p class="notice"><strong>Демонстрационный прототип.</strong> Все данные синтетические и существуют только в этой вкладке. Нет AI-запросов, входа в аккаунт, серверной базы, реальной публикации или платных действий.</p></header>
+<section class="panel"><h2>1. Создать задачу</h2><label for="prompt">Идея короткого видео</label><textarea id="prompt" maxlength="1000" placeholder="Например: загадочная история для короткого ролика"></textarea><p><button id="create">Создать черновик</button></p><p id="status" role="status">Нет задачи</p></section>
+<section class="panel"><h2>2. Черновик</h2><pre id="draft">Сначала создайте задачу.</pre><p><button id="approve" disabled>Утвердить версию</button><button id="revise" disabled>Изменить черновик</button></p><p class="muted" id="approval">Утверждения нет</p></section>
+<section class="panel"><h2>3. Экспорт</h2><p class="muted">Экспортирует JSON-манифест демонстрационного проекта. Это не готовое видео.</p><button id="export" disabled>Скачать JSON</button></section>
+<section class="panel"><h2>Журнал действий</h2><ol id="events"></ol><button id="reset">Сбросить демо</button></section>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+let job=null,seq=0;
+function log(message){const li=document.createElement("li");li.textContent=new Date().toISOString()+" — "+message;$("events").prepend(li)}
+function render(){
+$("status").textContent=job?"Задача: "+job.id+" · Версия "+job.version+" · "+(job.approvedVersion===job.version?"Утверждена":"Ожидает утверждения"):"Нет задачи";
+$("draft").textContent=job?job.draft:"Сначала создайте задачу.";
+$("approval").textContent=job&&job.approvedVersion===job.version?"Версия "+job.version+" утверждена (только в этой вкладке)":"Утверждения для текущей версии нет";
+$("approve").disabled=!job||job.approvedVersion===job.version;
+$("revise").disabled=!job;
+$("export").disabled=!job||job.approvedVersion!==job.version;
+}
+$("create").onclick=()=>{const idea=$("prompt").value.trim();if(!idea){$("status").textContent="Введите идею";return}if(job&&!confirm("Заменить текущую демонстрационную задачу?"))return;job={id:"DEMO-"+(++seq),version:1,idea,draft:"ДЕМО-СЦЕНАРИЙ\nЗавязка: "+idea+"\nРазвитие: неожиданный поворот (заглушка).\nФинал: вопрос зрителю (заглушка).",approvedVersion:null};log("Создан синтетический черновик "+job.id);render()};
+$("approve").onclick=()=>{if(!job)return;job.approvedVersion=job.version;log("Утверждена версия "+job.version);render()};
+$("revise").onclick=()=>{if(!job)return;const next=prompt("Новый текст черновика",job.draft);if(next===null)return;if(!next.trim()){alert("Черновик не может быть пустым");return}job.version++;job.draft=next.trim();job.approvedVersion=null;log("Создана версия "+job.version+"; прежнее утверждение недействительно");render()};
+$("export").onclick=()=>{if(!job||job.approvedVersion!==job.version)return;const data={schema_version:"demo-0.1",synthetic:true,job_id:job.id,version:job.version,idea:job.idea,draft:job.draft,approved:true,exported_at:new Date().toISOString(),warning:"Demo manifest only. Not a video or production approval."};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="personal-ai-studio-"+job.id.toLowerCase()+"-v"+job.version+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);log("Экспортирован демонстрационный JSON v"+job.version)};
+$("reset").onclick=()=>{if(!confirm("Сбросить демонстрацию?"))return;job=null;$("prompt").value="";$("events").replaceChildren();render()};
+render();
+</script></body></html>
